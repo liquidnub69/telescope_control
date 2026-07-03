@@ -1,0 +1,12 @@
+float64 azimuth
+float64 altitude
+
+string object_name
+
+bool track
+
+---
+
+bool success
+
+string message

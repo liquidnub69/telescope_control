@@ -1,0 +1,193 @@
+<?xml version="1.0"?>
+
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro"
+       name="telescope_mount">
+
+  <!-- ========================= -->
+  <!-- Base Link -->
+  <!-- ========================= -->
+
+  <link name="base_link">
+
+    <visual>
+  <geometry>
+    <mesh filename="package://telescope_mount_description/meshes/base_link.stl"
+          scale="0.001 0.001 0.001"/>
+  </geometry>
+
+  <material name="black">
+    <color rgba="0.15 0.15 0.15 1"/>
+  </material>
+     </visual>
+
+    <collision>
+      <geometry>
+        <mesh filename="package://telescope_mount_description/meshes/base_link.stl"
+              scale="0.001 0.001 0.001"/>
+      </geometry>
+    </collision>
+
+    <inertial>
+      <origin xyz="0 0 0"/>
+      <mass value="5.0"/>
+      <inertia
+          ixx="0.10"
+          ixy="0"
+          ixz="0"
+          iyy="0.10"
+          iyz="0"
+          izz="0.10"/>
+    </inertial>
+
+  </link>
+
+  <!-- ========================= -->
+  <!-- Mount Link -->
+  <!-- ========================= -->
+
+  <link name="mount_link">
+
+    <visual>
+  <geometry>
+    <mesh filename="package://telescope_mount_description/meshes/mount_link.stl"
+          scale="0.001 0.001 0.001"/>
+  </geometry>
+
+  <material name="gray">
+    <color rgba="0.5 0.5 0.5 1"/>
+  </material>
+</visual>
+    <collision>
+      <geometry>
+        <mesh filename="package://telescope_mount_description/meshes/mount_link.stl"
+              scale="0.001 0.001 0.001"/>
+      </geometry>
+    </collision>
+
+    <inertial>
+      <origin xyz="0 0 0"/>
+      <mass value="3.0"/>
+      <inertia
+          ixx="0.05"
+          ixy="0"
+          ixz="0"
+          iyy="0.05"
+          iyz="0"
+          izz="0.05"/>
+    </inertial>
+
+  </link>
+
+  <!-- ========================= -->
+  <!-- Tube Link -->
+  <!-- ========================= -->
+
+  <link name="tube_link">
+
+   <visual>
+
+  <origin xyz="0 0.01 0"
+          rpy="0 0 1.5708"/>
+
+  <geometry>
+    <mesh filename="package://telescope_mount_description/meshes/tube_link.stl"
+          scale="0.001 0.001 0.001"/>
+  </geometry>
+
+  <material name="white">
+    <color rgba="0.95 0.95 0.95 1"/>
+  </material>
+
+</visual>
+
+    <collision>
+      <origin xyz="0 0.01 0"
+              rpy="0 0 1.5708"/>
+
+      <geometry>
+        <mesh filename="package://telescope_mount_description/meshes/tube_link.stl"
+              scale="0.001 0.001 0.001"/>
+      </geometry>
+    </collision>
+
+    <inertial>
+      <origin xyz="0 0 0"/>
+      <mass value="8.0"/>
+      <inertia
+          ixx="0.20"
+          ixy="0"
+          ixz="0"
+          iyy="0.20"
+          iyz="0"
+          izz="0.20"/>
+    </inertial>
+
+  </link>
+
+  <!-- ========================= -->
+  <!-- Joints -->
+  <!-- ========================= -->
+
+  <joint name="azimuth_joint" type="continuous">
+
+    <parent link="base_link"/>
+    <child link="mount_link"/>
+
+    <origin xyz="0 0 0.05"
+            rpy="0 0 0"/>
+
+    <axis xyz="0 0 1"/>
+
+  </joint>
+
+  <joint name="altitude_joint" type="continuous">
+
+    <parent link="mount_link"/>
+    <child link="tube_link"/>
+
+    <origin xyz="0 0 0.63"
+            rpy="0 0 0"/>
+
+    <axis xyz="1 0 0"/>
+
+  </joint>
+   <ros2_control name="GazeboSystem" type="system">
+
+  <hardware>
+    <plugin>gz_ros2_control/GazeboSimSystem</plugin>
+  </hardware>
+
+  <joint name="azimuth_joint">
+
+    <command_interface name="position"/>
+
+    <state_interface name="position"/>
+
+    <state_interface name="velocity"/>
+
+  </joint>
+
+  <joint name="altitude_joint">
+
+    <command_interface name="position"/>
+
+    <state_interface name="position"/>
+
+    <state_interface name="velocity"/>
+
+  </joint>
+
+</ros2_control>
+
+<gazebo>
+
+  <plugin
+      filename="libgz_ros2_control-system.so"
+      name="gz_ros2_control::GazeboSimROS2ControlPlugin">
+
+    <parameters>$(find telescope_mount_description)/config/controllers.yaml</parameters>
+
+  </plugin>
+
+</gazebo>
+</robot>

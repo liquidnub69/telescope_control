@@ -1,0 +1,13 @@
+float64 observed_azimuth
+
+float64 observed_altitude
+
+float64 expected_azimuth
+
+float64 expected_altitude
+
+---
+
+bool success
+
+string message
