@@ -1,15 +1,12 @@
-from telescope_control.pointing_model import PointingModel
+from telescope_control.pointing_model import PointingModel # type: ignore
 
 
 class AlignmentState:
 
     def __init__(self):
 
+        # Has the telescope been calibrated?
         self.aligned = False
 
-        # Legacy offsets
-        self.az_offset = 0.0
-        self.alt_offset = 0.0
-
-        # New pointing model
+        # Geometric pointing model
         self.model = PointingModel()
