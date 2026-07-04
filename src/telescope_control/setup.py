@@ -34,6 +34,7 @@ setup(
    "goto_object = telescope_control.goto_object:main",
 "tracker = telescope_control.tracker:main",
 "telescope_manager = telescope_control.telescope_manager:main",
+'align_star = telescope_control.align_star:main',
 ],
     },
 )
