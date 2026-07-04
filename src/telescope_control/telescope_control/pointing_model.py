@@ -31,17 +31,25 @@ class PointingModel:
 
         self.rotation = np.eye(3)
 
+    def number_of_alignment_stars(self):
+
+        return len(self.expected)
+
+    def ready(self):
+
+        return self.number_of_alignment_stars() >= 2
+
     def compute_rotation(self):
 
-        if len(self.expected) < 2:
-            return False
+        if not self.ready():
+            return
 
         A = np.array(self.expected).T
         B = np.array(self.observed).T
 
         H = A @ B.T
 
-        U, S, Vt = np.linalg.svd(H)
+        U, _, Vt = np.linalg.svd(H)
 
         R = Vt.T @ U.T
 
@@ -50,8 +58,6 @@ class PointingModel:
             R = Vt.T @ U.T
 
         self.rotation = R
-
-        return True
 
     def apply(self, vector):
 
@@ -63,20 +69,11 @@ class PointingModel:
         altitude,
     ):
 
-        v = altaz_to_vector(
+        vector = altaz_to_vector(
             azimuth,
             altitude,
         )
 
-        corrected = self.apply(v)
+        corrected = self.apply(vector)
 
         return vector_to_altaz(corrected)
-    
-    def number_of_alignment_stars(self):
-
-       return len(self.expected)
-
-
-    def ready(self):
-
-       return len(self.expected) >= 2
