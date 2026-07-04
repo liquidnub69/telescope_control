@@ -1,29 +1,22 @@
-from setuptools import find_packages, setup
+from setuptools import setup
 
-package_name = 'telescope_vision'
+package_name = "telescope_vision"
 
 setup(
     name=package_name,
-    version='0.0.0',
-    packages=find_packages(exclude=['test']),
-    data_files=[
-        ('share/ament_index/resource_index/packages',
-            ['resource/' + package_name]),
-        ('share/' + package_name, ['package.xml']),
+    version="0.0.0",
+    packages=[package_name],
+    install_requires=[
+        "setuptools",
     ],
-    install_requires=['setuptools'],
     zip_safe=True,
-    maintainer='pranav',
-    maintainer_email='pranavkasande@gmail.com',
-    description='TODO: Package description',
-    license='Apache-2.0',
-    extras_require={
-        'test': [
-            'pytest',
-        ],
-    },
+    maintainer="pranav",
+    maintainer_email="pranavkasande@gmail.com",
+    description="Vision package for robotic telescope",
+    license="Apache-2.0",
     entry_points={
-        'console_scripts': [
+        "console_scripts": [
+            "detector_demo = telescope_vision.detector_demo:main",
         ],
     },
 )
