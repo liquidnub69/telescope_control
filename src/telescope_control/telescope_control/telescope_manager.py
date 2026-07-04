@@ -7,6 +7,7 @@ from std_srvs.srv import Trigger
 
 from telescope_interfaces.srv import GotoAltAz
 from telescope_interfaces.srv import Align
+
 from telescope_control.geometry import altaz_to_vector
 from telescope_control.mount_state import MountState
 from telescope_control.alignment import AlignmentState
@@ -23,7 +24,6 @@ class TelescopeManager(Node):
 
     def __init__(self):
 
-        # MUST BE FIRST
         super().__init__("telescope_manager")
 
         self.state = MountState()
@@ -33,17 +33,13 @@ class TelescopeManager(Node):
 
         if self.alignment.aligned:
             self.get_logger().info(
-                f"Loaded alignment "
-                f"(ΔAz={self.alignment.az_offset:.3f}° "
-                f"ΔAlt={self.alignment.alt_offset:.3f}°)"
+                "Loaded saved pointing model."
             )
 
         self.controller = TelescopeController(self)
 
         self.tracking = False
         self.target_object = ""
-
-        # Services
 
         self.service = self.create_service(
             GotoAltAz,
@@ -69,29 +65,28 @@ class TelescopeManager(Node):
             self.home_callback,
         )
 
-        # Tracking timer
-
         self.timer = self.create_timer(
             1.0,
             self.update_tracking,
         )
 
-        self.get_logger().info("========== Telescope Manager ==========")
+        self.get_logger().info(
+            "========== Telescope Manager =========="
+        )
         self.get_logger().info("Ready.")
-        self.get_logger().info("Waiting for GoTo requests...")
+        self.get_logger().info(
+            "Waiting for GoTo requests..."
+        )
 
     # -----------------------------------------------------
 
     def goto_callback(self, request, response):
 
-        corrected_az = (
-            request.azimuth
-            + self.alignment.az_offset
-        )
-
-        corrected_alt = (
-            request.altitude
-            + self.alignment.alt_offset
+        corrected_az, corrected_alt = (
+            self.alignment.model.correct(
+                request.azimuth,
+                request.altitude,
+            )
         )
 
         self.get_logger().info(
@@ -136,22 +131,10 @@ class TelescopeManager(Node):
         )
 
         corrected_az, corrected_alt = (
-         self.alignment.model.correct(
-        az,
-        alt,
-    )
-)
-
-        self.get_logger().info(
-            f"Tracking: "
-            f"Az={az:.3f} "
-            f"Alt={alt:.3f}"
-        )
-
-        self.get_logger().info(
-            f"Corrected command -> "
-            f"Az={corrected_az:.3f} "
-            f"Alt={corrected_alt:.3f}"
+            self.alignment.model.correct(
+                az,
+                alt,
+            )
         )
 
         self.controller.move_to(
@@ -163,7 +146,8 @@ class TelescopeManager(Node):
         self.state.azimuth_deg = az
         self.state.altitude_deg = alt
 
-    # -----------------------------------------------------
+
+            # -----------------------------------------------------
 
     def stop_tracking_callback(self, request, response):
 
@@ -206,43 +190,53 @@ class TelescopeManager(Node):
 
     def align_callback(self, request, response):
 
-     expected = altaz_to_vector(
-        request.expected_azimuth,
-        request.expected_altitude,
-    )
-
-     observed = altaz_to_vector(
-        request.observed_azimuth,
-        request.observed_altitude,
-    )
-
-     self.alignment.model.add_alignment_pair(
-        expected,
-        observed,
-    )
-
-     if self.alignment.model.compute_rotation():
-
-        self.alignment.aligned = True
-
-        save_alignment(self.alignment)
-
-        self.get_logger().info("Pointing model updated.")
-
-        self.get_logger().info(
-    f"\nRotation Matrix:\n{self.alignment.model.rotation}"
-)
-
-     else:
-
-        self.get_logger().info(
-            "Stored first alignment star."
+        expected = altaz_to_vector(
+            request.expected_azimuth,
+            request.expected_altitude,
         )
 
-     response.success = True
-     response.message = "Alignment accepted."
+        observed = altaz_to_vector(
+            request.observed_azimuth,
+            request.observed_altitude,
+        )
 
-     return response
+        self.alignment.model.add_alignment_pair(
+            expected,
+            observed,
+        )
+
+        stars = self.alignment.model.number_of_alignment_stars()
+
+        self.get_logger().info(
+            f"Alignment stars: {stars}"
+        )
+
+        if self.alignment.model.ready():
+
+            self.alignment.model.compute_rotation()
+
+            self.alignment.aligned = True
+
+            save_alignment(self.alignment)
+
+            self.get_logger().info(
+                "Two-star alignment complete."
+            )
+
+            self.get_logger().info(
+                f"\nRotation Matrix:\n{self.alignment.model.rotation}"
+            )
+
+        else:
+
+            self.get_logger().info(
+                "Waiting for another alignment star..."
+            )
+
+        response.success = True
+        response.message = "Alignment accepted."
+
+        return response
 
 
 def main():
@@ -251,11 +245,11 @@ def main():
 
     node = TelescopeManager()
 
-    rclpy.spin(node)
-
-    node.destroy_node()
-
-    rclpy.shutdown()
+    try:
+        rclpy.spin(node)
+    finally:
+        node.destroy_node()
+        rclpy.shutdown()
 
 
 if __name__ == "__main__":

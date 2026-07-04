@@ -10,15 +10,11 @@ FILE = os.path.expanduser(
 def save_alignment(alignment):
 
     data = {
-
         "aligned": alignment.aligned,
-
         "rotation": alignment.model.rotation.tolist(),
-
     }
 
     with open(FILE, "w") as f:
-
         json.dump(data, f, indent=4)
 
 
@@ -28,11 +24,14 @@ def load_alignment(alignment):
         return
 
     with open(FILE) as f:
-
         data = json.load(f)
 
-    alignment.aligned = data["aligned"]
+    alignment.aligned = data.get("aligned", False)
 
-    alignment.model.rotation = np.array(
-        data["rotation"]
-    )
+    if "rotation" in data:
+        alignment.model.rotation = np.array(
+            data["rotation"]
+        )
+    else:
+        # Old alignment file or missing field
+        alignment.model.rotation = np.eye(3)
