@@ -5,6 +5,7 @@ import argparse
 from telescope_vision.image_loader import ImageLoader
 from telescope_vision.image_utils import ImageUtils
 from telescope_vision.blob_detector import BlobDetector
+from telescope_vision.catalog import StarCatalog
 
 
 def main():
@@ -21,6 +22,7 @@ def main():
     loader = ImageLoader()
     utils = ImageUtils()
     detector = BlobDetector()
+    catalog = StarCatalog()
 
     image = loader.load(args.image)
 
@@ -33,21 +35,31 @@ def main():
         binary,
     )
 
-    print()
-    print(f"Detected Stars: {len(stars)}")
+    catalog_stars = catalog.load()
+
     print()
 
-    print("Brightest Stars")
-    print("----------------------------")
+    print(
+        f"Detected Stars : {len(stars)}"
+    )
 
-    for i, star in enumerate(stars[:10], start=1):
+    print(
+        f"Catalog Stars  : {len(catalog_stars)}"
+    )
+
+    print()
+
+    print("Catalog")
+
+    print("---------------------------")
+
+    for star in catalog_stars:
 
         print(
-            f"{i:2d} "
-            f"x={star.x:7.2f} "
-            f"y={star.y:7.2f} "
-            f"brightness={star.brightness:7.2f} "
-            f"radius={star.radius:5.2f}"
+            f"{star.name:12s}"
+            f" Mag={star.magnitude:5.2f}"
+            f" RA={star.ra:7.2f}"
+            f" Dec={star.dec:7.2f}"
         )
 
     output = detector.draw(
